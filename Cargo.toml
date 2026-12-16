@@ -1,0 +1,67 @@
+[package]
+name = "ember"
+version = "0.2.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Ember — a local-first personal coding agent built on the Hydro Infinity runtime"
+
+[features]
+default = []
+# T00 Q11: security mode (P5-P7) frozen behind this feature.
+# Default builds exclude src/security*.rs and the
+# ember-security-service binary entirely.
+security = []
+
+[[bin]]
+name = "ember-security-service"
+path = "src/bin/ember-security-service.rs"
+required-features = ["security"]
+
+[dependencies]
+infinity-agent-core = "0.2"
+infinity-provider-protocol = "0.2"
+rap-protocol = "0.2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "process", "time", "sync", "fs", "io-util", "net", "signal"] }
+# P3 ingress HTTP stack (T00 Q8): replaces the hand-written HTTP/1.1 parser.
+axum = "0.8"
+# T00b B2: direct hyper/hyper-util/tower so ingress owns its accept loop
+# (axum::serve cannot set the HTTP/1 header-read timeout or a connection cap).
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["http1", "server", "service", "tokio"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["timeout"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+async-trait = "0.1"
+futures-util = "0.3"
+async-stream = "0.3"
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+rustyline = "14"
+crossterm = "0.28"
+# P4 TUI (M2): ratatui pinned to the 0.29 minor series (pairs with crossterm 0.28).
+ratatui = "0.29"
+unicode-width = "0.2"
+pulldown-cmark = "0.12"
+# Self-update (`ember update`): SHA-256 verification + tar.gz extraction.
+# All pure-Rust; see src/update.rs design notes.
+sha2 = "0.10"
+tar = "0.4"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+# T00b B3: capability-style confined file I/O for the local tools
+# (`cap_std::fs::Dir`, opened on the workspace root once at construction).
+cap-std = "4.0.3"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+rusqlite = { version = "0.41", features = ["bundled"] }
+tempfile = "3"
+# T00 Q10 property tests.
+proptest = "1"
+
+[profile.release]
+lto = "thin"
